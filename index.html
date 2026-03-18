@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TRACKER">
+<title>PRIME TRACKER</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#090909;--sur:#111112;--sur2:#18181a;
+  --brd:#222224;--brd2:#2e2e32;
+  --acc:#ff4d4d;--acc-d:#cc3333;
+  --red:#ff4444;--blue:#4fa3e0;--green:#3ecf8e;--orange:#f59e0b;--purple:#a78bfa;--cyan:#22d3ee;
+  --txt:#ebebeb;--txt2:#888890;
+  --fhead:"Bebas Neue",sans-serif;--fbody:"DM Sans",sans-serif;--fmono:"JetBrains Mono",monospace;
+}
+[data-theme=light]{
+  --bg:#f0ede6;--sur:#e8e4dc;--sur2:#ddd8cf;
+  --brd:#ccc7be;--brd2:#b8b3aa;
+  --acc:#c02020;--acc-d:#991818;
+  --txt:#1a1a1a;--txt2:#666660;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--fbody);font-size:14px;min-height:100vh;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.35}
+[data-theme=light] #bgCanvas{opacity:.1}
+.app{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:24px 20px 80px}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding-bottom:14px;border-bottom:2px solid var(--acc)}
+.hdr-left{display:flex;align-items:baseline;gap:10px}
+.logo{font-family:var(--fhead);font-size:38px;letter-spacing:.05em;color:var(--acc);line-height:1}
+.logo-sub{font-family:var(--fmono);font-size:10px;color:var(--txt2);text-transform:uppercase;letter-spacing:.12em}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.btn-sm{font-family:var(--fmono);font-size:10px;color:var(--txt2);text-decoration:none;border:1px solid var(--brd2);padding:5px 11px;border-radius:4px;background:none;cursor:pointer;transition:.15s;letter-spacing:.05em}
+.btn-sm:hover{color:var(--acc);border-color:var(--acc)}
+
+/* DATE NAV */
+.date-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.date-str{font-family:var(--fmono);font-size:13px;letter-spacing:.04em}
+.date-str .day{color:var(--acc)}
+.nav-btns{display:flex;gap:5px}
+.nav-btn{width:28px;height:28px;background:var(--sur);border:1px solid var(--brd2);border-radius:4px;color:var(--txt2);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.nav-btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.nav-btn:disabled{opacity:.3;cursor:default}
+.nav-today{font-family:var(--fmono);font-size:9px;width:auto;padding:0 10px;letter-spacing:.08em}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:20px;background:var(--sur);border-radius:6px;padding:3px;border:1px solid var(--brd)}
+.tab{flex:1;padding:8px;font-family:var(--fmono);font-size:10px;text-align:center;cursor:pointer;border-radius:4px;color:var(--txt2);transition:.15s;letter-spacing:.06em;text-transform:uppercase;border:none;background:none}
+.tab.active{background:var(--acc);color:#fff;font-weight:600}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* CARD */
+.card{background:var(--sur);border:1px solid var(--brd);border-radius:8px;margin-bottom:14px;overflow:hidden}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--brd);cursor:pointer;user-select:none}
+.card-hdr:hover{background:var(--sur2)}
+.card-title{display:flex;align-items:center;gap:9px;font-family:var(--fhead);font-size:19px;letter-spacing:.04em}
+.card-icon{font-size:16px}
+.card-meta{display:flex;align-items:center;gap:10px}
+.card-streak{font-family:var(--fmono);font-size:11px;color:var(--orange)}
+.card-pct{font-family:var(--fmono);font-size:11px;color:var(--txt2)}
+.chevron{font-size:10px;color:var(--txt2);transition:.2s}
+.card.collapsed .chevron{transform:rotate(-90deg)}
+.card-body{padding:14px 15px}
+.card.collapsed .card-body{display:none}
+
+/* PROGRESS */
+.prog-wrap{margin-bottom:13px}
+.prog-lbl{display:flex;justify-content:space-between;font-family:var(--fmono);font-size:9px;color:var(--txt2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.07em}
+.prog-track{height:5px;background:var(--brd2);border-radius:3px;overflow:hidden}
+.prog-bar{height:100%;border-radius:3px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+
+/* TASKS */
+.tasks{display:flex;flex-direction:column;gap:7px}
+.task{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--sur2);border:1px solid var(--brd);border-radius:5px;cursor:pointer;user-select:none;transition:.15s}
+.task:hover{border-color:var(--brd2)}
+.task.done{border-color:var(--acc);background:rgba(255,77,77,.04)}
+[data-theme=light] .task.done{background:rgba(192,32,32,.06)}
+.chk{width:19px;height:19px;border-radius:3px;border:1.5px solid var(--brd2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;transition:.15s}
+.task.done .chk{background:var(--acc);border-color:var(--acc);color:#fff}
+.task-info{flex:1;min-width:0}
+.task-name{font-size:13px;font-weight:500}
+.task.done .task-name{color:var(--txt2);text-decoration:line-through}
+.task-sub{font-family:var(--fmono);font-size:9px;color:var(--txt2);margin-top:2px}
+
+/* SETS LOG */
+.sets-wrap{margin-top:8px}
+.sets-list{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.set-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--sur2);border:1px solid var(--brd);border-radius:5px}
+.set-num{font-family:var(--fmono);font-size:10px;color:var(--txt2);min-width:28px}
+.set-reps{font-family:var(--fmono);font-size:13px;color:var(--txt);flex:1}
+.set-del{background:none;border:none;color:var(--txt2);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:3px;transition:.15s}
+.set-del:hover{color:var(--red);background:rgba(255,68,68,.1)}
+.add-set-row{display:flex;gap:6px;align-items:center}
+.reps-input{flex:1;background:var(--sur2);border:1px solid var(--brd2);border-radius:4px;color:var(--txt);font-family:var(--fmono);font-size:13px;padding:7px 10px;outline:none;transition:.15s}
+.reps-input:focus{border-color:var(--acc)}
+.reps-input::placeholder{color:var(--txt2)}
+.btn-add-set{background:var(--acc);color:#fff;border:none;border-radius:4px;font-family:var(--fmono);font-size:11px;padding:7px 14px;cursor:pointer;font-weight:600;letter-spacing:.05em;transition:.15s;white-space:nowrap}
+.btn-add-set:hover{background:var(--acc-d)}
+.sets-summary{font-family:var(--fmono);font-size:10px;color:var(--txt2);padding:7px 10px;background:var(--sur2);border-radius:4px;border:1px solid var(--brd)}
+.sets-summary .highlight{color:var(--acc)}
+
+/* CHALLENGE BAR */
+.challenge{margin-top:10px;padding:10px 12px;background:rgba(255,77,77,.06);border:1px solid rgba(255,77,77,.2);border-radius:5px}
+[data-theme=light] .challenge{background:rgba(192,32,32,.06);border-color:rgba(192,32,32,.2)}
+.challenge-lbl{font-family:var(--fmono);font-size:9px;color:var(--acc);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.challenge-track{height:8px;background:var(--brd2);border-radius:4px;overflow:hidden;margin-bottom:5px}
+.challenge-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--acc));border-radius:4px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.challenge-info{display:flex;justify-content:space-between;font-family:var(--fmono);font-size:9px;color:var(--txt2)}
+
+/* BOOKS */
+.book-list{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.book-item{display:flex;align-items:center;gap:10px;padding:8px 11px;background:var(--sur2);border:1px solid var(--brd);border-radius:5px;cursor:pointer;user-select:none;transition:.15s;font-size:12px}
+.book-item:hover{border-color:var(--brd2)}
+.book-item.done{border-color:var(--green);background:rgba(62,207,142,.05)}
+.book-item .chk{width:17px;height:17px;font-size:10px}
+.book-item.done .chk{background:var(--green);border-color:var(--green);color:#fff}
+.book-item .book-num{font-family:var(--fmono);font-size:9px;color:var(--txt2);min-width:20px}
+.book-item .book-title{flex:1;font-size:12px}
+.book-item.done .book-title{text-decoration:line-through;color:var(--txt2)}
+.quarter-hdr{font-family:var(--fmono);font-size:10px;color:var(--acc);text-transform:uppercase;letter-spacing:.08em;padding:10px 0 6px;border-bottom:1px solid var(--brd);margin-bottom:4px}
+.books-progress{font-family:var(--fmono);font-size:10px;color:var(--txt2);padding:8px 10px;background:var(--sur2);border-radius:4px;border:1px solid var(--brd);margin-bottom:10px}
+.books-progress .highlight{color:var(--acc)}
+
+/* DUOLINGO STREAK */
+.duo-streak-display{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(255,77,77,.06);border:1px solid rgba(255,77,77,.15);border-radius:6px;margin-top:10px}
+.duo-streak-num{font-family:var(--fhead);font-size:36px;color:var(--orange);line-height:1}
+.duo-streak-lbl{font-family:var(--fmono);font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.08em}
+.duo-streak-edit{display:flex;align-items:center;gap:4px;margin-left:auto}
+.duo-streak-edit .ctr-btn{width:22px;height:22px;background:var(--sur);border:1px solid var(--brd2);border-radius:3px;color:var(--txt2);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.duo-streak-edit .ctr-btn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* CALENDAR */
+.streak-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.s-card{background:var(--sur2);border:1px solid var(--brd);border-radius:6px;padding:9px 13px;flex:1;min-width:90px}
+.s-num{font-family:var(--fhead);font-size:26px;color:var(--acc);line-height:1}
+.s-lbl{font-family:var(--fmono);font-size:8px;color:var(--txt2);text-transform:uppercase;letter-spacing:.09em;margin-top:2px}
+.month-lbl{font-family:var(--fmono);font-size:10px;color:var(--txt2);text-align:center;margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dlbl{font-family:var(--fmono);font-size:8px;color:var(--txt2);text-align:center;padding:3px 0;text-transform:uppercase;letter-spacing:.05em}
+.cal-day{border-radius:5px;background:var(--sur2);border:1px solid var(--brd);padding:5px 4px;min-height:52px;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:border-color .15s}
+.cal-day:not(.empty):not(.future):hover{border-color:var(--acc)}
+.cal-day-num{font-family:var(--fmono);font-size:9px;color:var(--txt2);text-align:right;line-height:1;margin-bottom:1px}
+.cal-day.full{background:rgba(255,77,77,.1);border-color:var(--acc)}
+.cal-day.full .cal-day-num{color:var(--acc)}
+[data-theme=light] .cal-day.full{background:rgba(192,32,32,.1)}
+.cal-day.partial{background:rgba(255,77,77,.04);border-color:rgba(255,77,77,.2)}
+.cal-day.today{box-shadow:0 0 0 2px var(--acc)}
+.cal-day.selected{box-shadow:0 0 0 2px var(--orange)}
+.cal-day.future{opacity:.3}
+.cal-day.empty{background:transparent;border-color:transparent;min-height:52px}
+.cal-icons{display:flex;flex-wrap:wrap;gap:1px}
+.cal-ic{font-size:8px;line-height:1.4}
+.cal-ic-row{display:flex;align-items:center;gap:2px}
+.cal-ic-num{font-family:var(--fmono);font-size:7px;color:var(--acc)}
+
+@media(max-width:500px){
+  .app{padding:16px 12px 80px}
+  .logo{font-size:30px}
+  .tabs{flex-wrap:wrap}
+  .tab{font-size:9px;padding:7px 4px}
+  .streak-row{gap:6px}
+  .s-card{min-width:70px;padding:7px 9px}
+  .s-num{font-size:22px}
+  .s-lbl{font-size:7px}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-left">
+      <div class="logo">TRACKER</div>
+      <div class="logo-sub">PRIME SYSTEM</div>
+    </div>
+    <div class="hdr-right">
+      <button class="btn-sm" id="themeBtn">☀</button>
+    </div>
+  </div>
+
+  <!-- DATE NAV -->
+  <div class="date-row">
+    <div class="date-str" id="dateStr">—</div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="prevDay">‹</button>
+      <button class="nav-btn nav-today" id="todayBtn">TODAY</button>
+      <button class="nav-btn" id="nextDay">›</button>
+      <button class="nav-btn nav-today" id="clearDayBtn" style="color:var(--red);border-color:var(--red);opacity:.6" title="Очистить день">✕</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" data-tab="sport">💪 Спорт</button>
+    <button class="tab" data-tab="learn">📚 Обучение</button>
+    <button class="tab" data-tab="challenges">🏆 Челленджи</button>
+    <button class="tab" data-tab="cal">📅 Месяц</button>
+  </div>
+
+  <!-- SPORT TAB -->
+  <div class="tab-panel active" id="tab-sport">
+
+    <!-- ТУРНИК -->
+    <div class="card" id="card-pullup">
+      <div class="card-hdr">
+        <div class="card-title"><span class="card-icon">🏗️</span>ТУРНИК</div>
+        <div class="card-meta">
+          <span class="card-streak" id="str-pullup">🔥0</span>
+          <span class="card-pct" id="pct-pullup">—</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="sets-wrap">
+          <div class="sets-list" id="sets-pullup"></div>
+          <div class="add-set-row">
+            <input class="reps-input" id="input-pullup" placeholder="Сколько раз подтянулся?" type="number" min="1" max="99" inputmode="numeric">
+            <button class="btn-add-set" id="addset-pullup">+ ПОДХОД</button>
+          </div>
+          <div class="sets-summary" id="summary-pullup" style="margin-top:8px">нет данных</div>
+          <div class="challenge" id="challenge-pullup">
+            <div class="challenge-lbl">🎯 ЦЕЛЬ — 20 подтягиваний за подход</div>
+            <div class="challenge-track"><div class="challenge-fill" id="chal-fill-pullup" style="width:0%"></div></div>
+            <div class="challenge-info">
+              <span id="chal-best-pullup">лучший подход: 0</span>
+              <span id="chal-pct-pullup">0 / 20</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ОТЖИМАНИЯ -->
+    <div class="card" id="card-pushup">
+      <div class="card-hdr">
+        <div class="card-title"><span class="card-icon">💪</span>ОТЖИМАНИЯ</div>
+        <div class="card-meta">
+          <span class="card-streak" id="str-pushup">🔥0</span>
+          <span class="card-pct" id="pct-pushup">—</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="sets-wrap">
+          <div class="sets-list" id="sets-pushup"></div>
+          <div class="add-set-row">
+            <input class="reps-input" id="input-pushup" placeholder="Сколько раз отжался?" type="number" min="1" max="999" inputmode="numeric">
+            <button class="btn-add-set" id="addset-pushup">+ ПОДХОД</button>
+          </div>
+          <div class="sets-summary" id="summary-pushup" style="margin-top:8px">нет данных</div>
+          <div class="challenge" id="challenge-pushup">
+            <div class="challenge-lbl">🎯 ЦЕЛЬ — 100 отжиманий за подход</div>
+            <div class="challenge-track"><div class="challenge-fill" id="chal-fill-pushup" style="width:0%"></div></div>
+            <div class="challenge-info">
+              <span id="chal-best-pushup">лучший подход: 0</span>
+              <span id="chal-pct-pushup">0 / 100</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /sport -->
+
+  <!-- LEARN TAB -->
+  <div class="tab-panel" id="tab-learn">
+
+    <!-- КИТАЙСКИЙ -->
+    <div class="card" id="card-chinese">
+      <div class="card-hdr">
+        <div class="card-title"><span class="card-icon">🇨🇳</span>КИТАЙСКИЙ</div>
+        <div class="card-meta">
+          <span class="card-streak" id="str-chinese">🔥0</span>
+          <span class="card-pct" id="pct-chinese">0%</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="prog-wrap">
+          <div class="prog-lbl"><span>прогресс</span><span id="pctlbl-chinese">0/1</span></div>
+          <div class="prog-track"><div class="prog-bar" id="bar-chinese" style="width:0%;background:var(--blue)"></div></div>
+        </div>
+        <div class="tasks" id="tasks-chinese"></div>
+        <div class="duo-streak-display">
+          <div class="duo-streak-num" id="duo-streak-num">60</div>
+          <div>
+            <div class="duo-streak-lbl">🔥 дней подряд</div>
+            <div class="duo-streak-lbl" style="margin-top:2px">в Duolingo</div>
+          </div>
+          <div class="duo-streak-edit">
+            <button class="ctr-btn" id="duo-minus">−</button>
+            <button class="ctr-btn" id="duo-plus">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- КНИГИ -->
+    <div class="card" id="card-books">
+      <div class="card-hdr">
+        <div class="card-title"><span class="card-icon">📖</span>КНИГИ — ГОДОВОЙ ПЛАН</div>
+        <div class="card-meta">
+          <span class="card-pct" id="pct-books">0/24</span>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="books-progress" id="books-progress">Прочитано: <span class="highlight">0</span> из 24 · <span class="highlight">0%</span></div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-bar" id="bar-books" style="width:0%;background:var(--purple)"></div></div>
+        </div>
+        <div id="books-container"></div>
+      </div>
+    </div>
+
+  </div><!-- /learn -->
+
+  <!-- CHALLENGES TAB -->
+  <div class="tab-panel" id="tab-challenges">
+    <div class="card">
+      <div class="card-hdr"><div class="card-title"><span class="card-icon">🏋️</span>30 ДНЕЙ СПОРТА</div><div class="card-meta"><span id="cs-count" class="card-pct">0/30</span><span class="chevron">▼</span></div></div>
+      <div class="card-body">
+        <div id="cs-info" style="font-family:var(--fmono);font-size:10px;color:var(--txt2);margin-bottom:10px"></div>
+        <div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-family:var(--fmono);font-size:9px;color:var(--txt2);margin-bottom:5px"><span>ПРОГРЕСС</span><span id="cs-pct">0%</span></div><div style="height:7px;background:var(--brd2);border-radius:4px;overflow:hidden"><div id="cs-bar" style="height:100%;background:linear-gradient(90deg,var(--green),var(--acc));border-radius:4px;width:0%;transition:width .5s"></div></div></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px" id="cs-badges"></div>
+        <div id="cs-grid" style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><div class="card-title"><span class="card-icon">🇨🇳</span>30 ДНЕЙ КИТАЙСКОГО</div><div class="card-meta"><span id="ce-count" class="card-pct">0/30</span><span class="chevron">▼</span></div></div>
+      <div class="card-body">
+        <div id="ce-info" style="font-family:var(--fmono);font-size:10px;color:var(--txt2);margin-bottom:10px"></div>
+        <div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-family:var(--fmono);font-size:9px;color:var(--txt2);margin-bottom:5px"><span>ПРОГРЕСС</span><span id="ce-pct">0%</span></div><div style="height:7px;background:var(--brd2);border-radius:4px;overflow:hidden"><div id="ce-bar" style="height:100%;background:linear-gradient(90deg,var(--blue),var(--acc));border-radius:4px;width:0%;transition:width .5s"></div></div></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px" id="ce-badges"></div>
+        <div id="ce-grid" style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR TAB -->
+  <div class="tab-panel" id="tab-cal">
+    <div class="card">
+      <div class="card-body" style="padding:16px">
+        <div class="streak-row" id="streakRow"></div>
+        <div class="month-lbl" id="monthLbl"></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ══ CONFIG ══════════════════════════════════════════════
+const PREFIX = 'mytrk_';
+const PULLUP_GOAL = 20;
+const PUSHUP_GOAL = 100;
+
+const CHINESE_TASKS = [
+  {id:'duolingo', name:'Duolingo 🇨🇳', type:'check', sub:'ежедневный урок китайского'},
+];
+
+const BOOKS = [
+  // Q1
+  {q:'Q1 — Власть & Стратегия', items:[
+    'Никколо Макиавелли — «Государь»',
+    'Сунь-Цзы — «Искусство войны»',
+    'Роберт Грин — «48 законов власти»',
+    'Артур Шопенгауэр — «Эристика»',
+    'Джордж Оруэлл — «1984»',
+    'Джордж Оруэлл — «Скотный двор»',
+  ]},
+  // Q2
+  {q:'Q2 — Экономика & Деньги', items:[
+    'Роджер Ловенстайн — «Когда гений терпит поражение»',
+    'Нассим Талеб — «Чёрный лебедь»',
+    'Нассим Талеб — «Антихрупкость»',
+    'Фрэнсис Скотт Фицджеральд — «Великий Гэтсби»',
+    'Наполеон Хилл — «Думай и богатей»',
+    'Бёртон Мэлкил — «Случайное блуждание на Уолл-стрит»',
+  ]},
+  // Q3
+  {q:'Q3 — Психология & Влияние', items:[
+    'Роберт Чалдини — «Влияние»',
+    'Даниэль Канеман — «Думай медленно, решай быстро»',
+    'Михаил Булгаков — «Мастер и Маргарита»',
+    'Фёдор Достоевский — «Идиот»',
+    'Юваль Ной Харари — «Сапиенс»',
+    'Юваль Ной Харари — «Homo Deus»',
+  ]},
+  // Q4
+  {q:'Q4 — Философия & Итог', items:[
+    'Платон — «Государство»',
+    'Марк Аврелий — «Размышления»',
+    'Фёдор Достоевский — «Братья Карамазовы»',
+    'Альбер Камю — «Чума»',
+    'Биография — Черчилль / Наполеон / Рузвельт',
+    'Герман Гессе — «Игра в бисер»',
+  ]},
+];
+
+// ══ STORAGE ═════════════════════════════════════════════
+function dk(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function load(key){ try{ const r=localStorage.getItem(key); return r?JSON.parse(r):{} }catch(e){return{}} }
+function save(key,val){ localStorage.setItem(key,JSON.stringify(val)) }
+function dayLoad(date){ return load(PREFIX + dk(date)) }
+function daySave(date, data){ save(PREFIX + dk(date), data) }
+function globalLoad(){ return load(PREFIX + 'global') }
+function globalSave(data){ save(PREFIX + 'global', data) }
+
+let curDate = new Date(); curDate.setHours(0,0,0,0);
+
+// ══ RENDER TASKS ════════════════════════════════════════
+function renderTasks(containerId, tasks, prefix, data){
+  const c = document.getElementById(containerId);
+  if(!c) return {done:0, total:0};
+  c.innerHTML = '';
+  let done = 0;
+  tasks.forEach(t => {
+    const key = prefix + '_' + t.id;
+    const el = document.createElement('div');
+    el.className = 'task';
+    const checked = !!data[key];
+    if(checked) done++;
+    el.classList.toggle('done', checked);
+    el.innerHTML = `<div class="chk">${checked?'✓':''}</div>
+      <div class="task-info">
+        <div class="task-name">${t.name}</div>
+        ${t.sub?`<div class="task-sub">${t.sub}</div>`:''}
+      </div>`;
+    el.addEventListener('click', ()=>{ toggleCheck(key); });
+    c.appendChild(el);
+  });
+  return {done, total: tasks.length};
+}
+
+function toggleCheck(key){
+  const d = dayLoad(curDate);
+  d[key] = !d[key];
+  daySave(curDate, d);
+  renderAll();
+}
+
+// ══ RENDER SETS ═════════════════════════════════════════
+function renderSets(type, goal){
+  const d = dayLoad(curDate);
+  const sets = d['sets_'+type] || [];
+  const list = document.getElementById('sets-'+type);
+  if(!list) return;
+  list.innerHTML = '';
+  sets.forEach((reps,i)=>{
+    const total = Array.isArray(reps) ? reps.reduce((a,b)=>a+b,0) : reps;
+    const row = document.createElement('div');
+    row.className = 'set-row';
+    row.innerHTML = `
+      <span class="set-num">Подход ${i+1}</span>
+      <span class="set-reps">${total} раз</span>
+      <button class="set-del" data-i="${i}" data-type="${type}">✕</button>`;
+    row.querySelector('.set-del').addEventListener('click', e=>{
+      e.stopPropagation();
+      const d2 = dayLoad(curDate);
+      const s2 = d2['sets_'+type]||[];
+      s2.splice(parseInt(e.target.dataset.i),1);
+      d2['sets_'+type]=s2;
+      daySave(curDate,d2);
+      renderAll();
+    });
+    list.appendChild(row);
+  });
+
+  const sumEl = document.getElementById('summary-'+type);
+  if(sumEl){
+    if(sets.length===0){
+      sumEl.textContent='нет данных';
+    } else {
+      const tot = sets.reduce((s,r)=>s+(Array.isArray(r)?r.reduce((a,b)=>a+b,0):r),0);
+      const best = sets.reduce((b,r)=>{ const v=Array.isArray(r)?r.reduce((a,x)=>a+x,0):r; return v>b?v:b; },0);
+      sumEl.innerHTML = `${sets.length} подх. · <span class="highlight">${tot} всего</span> · лучший: <span class="highlight">${best}</span>`;
+    }
+  }
+
+  // streak & header
+  const streak = calcSetStreak(type);
+  const strEl = document.getElementById('str-'+type);
+  const pctEl = document.getElementById('pct-'+type);
+  if(strEl) strEl.textContent = '🔥' + streak;
+  if(pctEl) pctEl.textContent = sets.length > 0 ? sets.length + ' подх.' : '—';
+
+  // challenge
+  const best = sets.reduce((b,r)=>{ const v=Array.isArray(r)?r.reduce((a,x)=>a+x,0):r; return v>b?v:b; },0);
+  const pct = Math.min(100, Math.round(best/goal*100));
+  const fillEl = document.getElementById('chal-fill-'+type);
+  const bestEl = document.getElementById('chal-best-'+type);
+  const pctCEl = document.getElementById('chal-pct-'+type);
+  if(fillEl) fillEl.style.width = pct + '%';
+  if(bestEl) bestEl.textContent = 'лучший подход: ' + best;
+  if(pctCEl) pctCEl.textContent = best + ' / ' + goal;
+}
+
+// ══ STREAK CALC ═════════════════════════════════════════
+function isDonePart(part, dateStr){
+  const data = load(PREFIX+dateStr);
+  if(part==='pullup') return (data['sets_pullup']||[]).length>0;
+  if(part==='pushup') return (data['sets_pushup']||[]).length>0;
+  if(part==='chinese') return CHINESE_TASKS.every(t=>!!data['chinese_'+t.id]);
+  return false;
+}
+function calcSetStreak(type){
+  const today = new Date(); today.setHours(0,0,0,0);
+  let count = 0;
+  const d = new Date(today);
+  for(let i=0; i<30; i++){
+    if(isDonePart(type, dk(d))) count++;
+    d.setDate(d.getDate()-1);
+  }
+  return count;
+}
+function calcCheckStreak(prefix, tasks){
+  const today = new Date(); today.setHours(0,0,0,0);
+  function isDone(date){
+    const data = load(PREFIX+dk(date));
+    return tasks.every(t=>!!data[prefix+'_'+t.id]);
+  }
+  let count = 0;
+  const d = new Date(today);
+  for(let i=0; i<30; i++){
+    if(isDone(d)) count++;
+    d.setDate(d.getDate()-1);
+  }
+  return count;
+}
+
+// ══ BOOKS ═══════════════════════════════════════════════
+function renderBooks(){
+  const g = globalLoad();
+  const booksRead = g.booksRead || {};
+  const container = document.getElementById('books-container');
+  container.innerHTML = '';
+  let totalRead = 0;
+  let bookIdx = 0;
+
+  BOOKS.forEach(quarter => {
+    const hdr = document.createElement('div');
+    hdr.className = 'quarter-hdr';
+    hdr.textContent = quarter.q;
+    container.appendChild(hdr);
+
+    const list = document.createElement('div');
+    list.className = 'book-list';
+    quarter.items.forEach(title => {
+      bookIdx++;
+      const key = 'book_' + bookIdx;
+      const done = !!booksRead[key];
+      if(done) totalRead++;
+      const item = document.createElement('div');
+      item.className = 'book-item' + (done ? ' done' : '');
+      item.innerHTML = `<div class="chk">${done?'✓':''}</div><span class="book-num">${bookIdx}.</span><span class="book-title">${title}</span>`;
+      item.addEventListener('click', () => {
+        const g2 = globalLoad();
+        if(!g2.booksRead) g2.booksRead = {};
+        g2.booksRead[key] = !g2.booksRead[key];
+        globalSave(g2);
+        renderBooks();
+      });
+      list.appendChild(item);
+    });
+    container.appendChild(list);
+  });
+
+  const pct = Math.round(totalRead/24*100);
+  document.getElementById('pct-books').textContent = totalRead + '/24';
+  document.getElementById('bar-books').style.width = pct + '%';
+  document.getElementById('books-progress').innerHTML = `Прочитано: <span class="highlight">${totalRead}</span> из 24 · <span class="highlight">${pct}%</span>`;
+}
+
+// ══ DUOLINGO STREAK ═════════════════════════════════════
+function renderDuoStreak(){
+  const g = globalLoad();
+  const streak = g.duoStreak || 60;
+  document.getElementById('duo-streak-num').textContent = streak;
+}
+document.getElementById('duo-plus').addEventListener('click', ()=>{
+  const g = globalLoad();
+  g.duoStreak = (g.duoStreak || 60) + 1;
+  globalSave(g);
+  renderDuoStreak();
+});
+document.getElementById('duo-minus').addEventListener('click', ()=>{
+  const g = globalLoad();
+  g.duoStreak = Math.max(0, (g.duoStreak || 60) - 1);
+  globalSave(g);
+  renderDuoStreak();
+});
+
+// ══ CALENDAR ════════════════════════════════════════════
+function isDayAnyDone(dateStr){
+  return ['pullup','pushup','chinese'].some(p=>isDonePart(p,dateStr));
+}
+function isDayAllDone(dateStr){
+  const sportDone = ['pullup','pushup'].some(p=>isDonePart(p,dateStr));
+  const learnDone = isDonePart('chinese', dateStr);
+  return sportDone && learnDone;
+}
+function getDayIcons(dateStr){
+  const data = load(PREFIX+dateStr);
+  const icons = [];
+  const pullSets = data['sets_pullup'] || [];
+  if(pullSets.length > 0){
+    const tot = pullSets.reduce((s,r)=>s+(Array.isArray(r)?r.reduce((a,b)=>a+b,0):r),0);
+    icons.push({ic:'🏗️', num:tot});
+  }
+  const pushSets = data['sets_pushup'] || [];
+  if(pushSets.length > 0){
+    const tot = pushSets.reduce((s,r)=>s+(Array.isArray(r)?r.reduce((a,b)=>a+b,0):r),0);
+    icons.push({ic:'💪', num:tot});
+  }
+  if(CHINESE_TASKS.some(t=>!!data['chinese_'+t.id])) icons.push({ic:'🇨🇳', num:null});
+  return icons;
+}
+
+function renderCalendar(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const y=today.getFullYear(), m=today.getMonth();
+  const months=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  document.getElementById('monthLbl').textContent = months[m] + ' ' + y;
+
+  const parts = [
+    {key:'pullup',  lbl:'🏗️ турник'},
+    {key:'pushup',  lbl:'💪 отжимания'},
+    {key:'chinese', lbl:'🇨🇳 китайский'},
+  ];
+  const row = document.getElementById('streakRow');
+  row.innerHTML = parts.map(p=>{
+    const s = calcSetStreak(p.key);
+    return `<div class="s-card"><div class="s-num">${s}</div><div class="s-lbl">${p.lbl} · за 30 дней</div></div>`;
+  }).join('');
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  ['пн','вт','ср','чт','пт','сб','вс'].forEach(d=>{
+    const el=document.createElement('div');el.className='cal-dlbl';el.textContent=d;grid.appendChild(el);
+  });
+  const first=new Date(y,m,1);
+  let dow=first.getDay(); dow=dow===0?6:dow-1;
+  for(let i=0;i<dow;i++){const e=document.createElement('div');e.className='cal-day empty';grid.appendChild(e)}
+  const dim=new Date(y,m+1,0).getDate();
+  for(let d2=1;d2<=dim;d2++){
+    const date=new Date(y,m,d2);
+    const ds=dk(date);
+    const el=document.createElement('div');
+    el.className='cal-day';
+    const numDiv = document.createElement('div');
+    numDiv.className = 'cal-day-num';
+    numDiv.textContent = d2;
+    el.appendChild(numDiv);
+
+    if(date > today){
+      el.classList.add('future');
+    } else {
+      const icons = getDayIcons(ds);
+      if(icons.length > 0){
+        const iconsDiv = document.createElement('div');
+        iconsDiv.className = 'cal-icons';
+        icons.forEach(({ic, num}) => {
+          const r = document.createElement('div');
+          r.className = 'cal-ic-row';
+          r.innerHTML = `<span class="cal-ic">${ic}</span>${num!==null?`<span class="cal-ic-num">${num}</span>`:''}`;
+          iconsDiv.appendChild(r);
+        });
+        el.appendChild(iconsDiv);
+        el.classList.add(isDayAllDone(ds) ? 'full' : 'partial');
+      }
+    }
+    if(date.getTime()===today.getTime()) el.classList.add('today');
+    if(date.getTime()===curDate.getTime()) el.classList.add('selected');
+    if(date <= today){
+      el.addEventListener('click', (function(targetDate){
+        return function(){
+          curDate = new Date(targetDate);
+          curDate.setHours(0,0,0,0);
+          document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+          document.querySelector('[data-tab="sport"]').classList.add('active');
+          document.getElementById('tab-sport').classList.add('active');
+          renderAll();
+          window.scrollTo({top:0,behavior:'smooth'});
+        };
+      })(date));
+    }
+    grid.appendChild(el);
+  }
+}
+
+// ══ CHALLENGES ═════════════════════════════════════════
+const CHAL_START = '2026-03-18';
+const CHAL_DAYS  = 30;
+const BADGES = [
+  {days:3,  icon:'⚡', label:'3 дня'},
+  {days:7,  icon:'🔥', label:'Неделя'},
+  {days:14, icon:'💎', label:'2 недели'},
+  {days:30, icon:'🏆', label:'Финиш!'},
+];
+
+function chalDayDone(type, dateStr){
+  if(type==='sport') return ['pullup','pushup'].some(p=>isDonePart(p,dateStr));
+  if(type==='chinese') return isDonePart('chinese', dateStr);
+  return false;
+}
+
+function renderChallenges(){
+  const start = new Date(CHAL_START + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const configs = [
+    {type:'sport',   csId:'cs', color:'var(--green)'},
+    {type:'chinese', csId:'ce', color:'var(--blue)'},
+  ];
+  configs.forEach(({type, csId, color}) => {
+    let done = 0;
+    let streak = 0;
+    const cells = [];
+    for(let i = 0; i < CHAL_DAYS; i++){
+      const d = new Date(start); d.setDate(d.getDate() + i);
+      const ds = d.toISOString().slice(0,10);
+      const isFuture = d > today;
+      const isToday  = d.getTime() === today.getTime();
+      let status = 'future';
+      if(!isFuture){
+        const ok = chalDayDone(type, ds);
+        status = ok ? 'done' : (isToday ? 'today' : 'miss');
+        if(ok) done++;
+      } else if(isToday){ status = 'today'; }
+      cells.push({num: i+1, status});
+    }
+    for(let i = cells.length-1; i >= 0; i--){
+      if(cells[i].status === 'done') streak++;
+      else if(cells[i].status === 'miss') break;
+    }
+    const elapsed = Math.max(0, Math.min(CHAL_DAYS, Math.floor((today - start)/86400000)+1));
+    const pct = Math.round(done/CHAL_DAYS*100);
+    const left = CHAL_DAYS - elapsed;
+    const get = id => document.getElementById(id);
+    get(csId+'-count').textContent = done+'/'+CHAL_DAYS;
+    get(csId+'-pct').textContent   = pct+'%';
+    get(csId+'-bar').style.width   = pct+'%';
+    get(csId+'-info').innerHTML    = `День <span style="color:var(--acc)">${elapsed}</span> из ${CHAL_DAYS} · осталось <span style="color:var(--acc)">${left}</span> · 🔥 streak <span style="color:var(--orange)">${streak}</span>`;
+    get(csId+'-badges').innerHTML  = BADGES.map(b=>{
+      const earned = done >= b.days;
+      return `<div style="padding:4px 10px;border-radius:4px;font-family:var(--fmono);font-size:10px;background:${earned?'rgba(255,77,77,.1)':'var(--sur2)'};border:1px solid ${earned?'var(--acc)':'var(--brd)'};color:${earned?'var(--acc)':'var(--txt2)'};opacity:${earned?1:.4}">${b.icon} ${b.label}</div>`;
+    }).join('');
+    get(csId+'-grid').innerHTML    = cells.map(({num,status})=>{
+      const s = status;
+      const bg = s==='done'?'rgba(255,77,77,.15)':s==='miss'?'rgba(255,68,68,.1)':'var(--sur2)';
+      const bc = s==='done'?'var(--acc)':s==='miss'?'var(--red)':s==='today'?'var(--acc)':'var(--brd)';
+      const c  = s==='done'?'var(--acc)':s==='miss'?'var(--red)':'var(--txt2)';
+      const ic = s==='done'?'✓':s==='miss'?'✗':num;
+      const sh = s==='today'?'box-shadow:0 0 0 2px var(--acc);':'';
+      return `<div style="aspect-ratio:1;border-radius:3px;background:${bg};border:1px solid ${bc};display:flex;align-items:center;justify-content:center;font-family:var(--fmono);font-size:9px;color:${c};${sh}" title="День ${num}">${ic}</div>`;
+    }).join('');
+  });
+}
+
+// ══ MAIN RENDER ═════════════════════════════════════════
+function renderAll(){
+  const data = dayLoad(curDate);
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  const days=['вс','пн','вт','ср','чт','пт','сб'];
+  const months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  document.getElementById('dateStr').innerHTML =
+    `<span class="day">${days[curDate.getDay()]}</span> ${curDate.getDate()} ${months[curDate.getMonth()]} ${curDate.getFullYear()}`;
+  document.getElementById('nextDay').disabled = curDate.getTime() >= today.getTime();
+
+  // PULLUP SETS
+  renderSets('pullup', PULLUP_GOAL);
+
+  // PUSHUP SETS
+  renderSets('pushup', PUSHUP_GOAL);
+
+  // CHINESE
+  const {done:cdone,total:ctotal} = renderTasks('tasks-chinese', CHINESE_TASKS, 'chinese', data);
+  const cpct = ctotal?Math.round(cdone/ctotal*100):0;
+  document.getElementById('bar-chinese').style.width=cpct+'%';
+  document.getElementById('pct-chinese').textContent=cpct+'%';
+  document.getElementById('pctlbl-chinese').textContent=cdone+'/'+ctotal;
+  document.getElementById('str-chinese').textContent='🔥'+calcCheckStreak('chinese',CHINESE_TASKS);
+
+  // BOOKS
+  renderBooks();
+
+  // DUOLINGO
+  renderDuoStreak();
+
+  // CALENDAR
+  renderCalendar();
+}
+
+// ══ ADD SET HANDLERS ════════════════════════════════════
+['pullup','pushup'].forEach(type => {
+  const btn = document.getElementById('addset-'+type);
+  const inp = document.getElementById('input-'+type);
+  function addSet(){
+    const val = parseInt(inp.value);
+    if(!val || val < 1) return;
+    const d = dayLoad(curDate);
+    if(!d['sets_'+type]) d['sets_'+type]=[];
+    d['sets_'+type].push([val]);
+    daySave(curDate,d);
+    inp.value='';
+    renderAll();
+  }
+  btn.addEventListener('click', addSet);
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter') addSet() });
+});
+
+// ══ TABS ════════════════════════════════════════════════
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='cal') renderCalendar();
+    if(t.dataset.tab==='challenges') renderChallenges();
+  });
+});
+
+// ══ COLLAPSE CARDS ══════════════════════════════════════
+document.querySelectorAll('.card-hdr').forEach(hdr=>{
+  hdr.addEventListener('click',()=>hdr.closest('.card').classList.toggle('collapsed'));
+});
+
+// ══ DATE NAV ════════════════════════════════════════════
+document.getElementById('prevDay').addEventListener('click',()=>{
+  const d = new Date(curDate); d.setDate(d.getDate()-1); d.setHours(0,0,0,0);
+  curDate = d; renderAll();
+});
+document.getElementById('nextDay').addEventListener('click',()=>{
+  const today = new Date(); today.setHours(0,0,0,0);
+  if(curDate.getTime() < today.getTime()){
+    const d = new Date(curDate); d.setDate(d.getDate()+1); d.setHours(0,0,0,0);
+    curDate = d; renderAll();
+  }
+});
+document.getElementById('todayBtn').addEventListener('click',()=>{
+  curDate = new Date(); curDate.setHours(0,0,0,0); renderAll();
+});
+document.getElementById('clearDayBtn').addEventListener('click',()=>{
+  if(!confirm('Очистить все данные за этот день?')) return;
+  localStorage.removeItem(PREFIX + dk(curDate));
+  renderAll();
+});
+
+// ══ THEME ═══════════════════════════════════════════════
+const themeBtn=document.getElementById('themeBtn');
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  themeBtn.textContent=t==='dark'?'☀':'🌙';
+  localStorage.setItem(PREFIX+'theme',t);
+}
+themeBtn.addEventListener('click',()=>{
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+});
+applyTheme(localStorage.getItem(PREFIX+'theme')||'dark');
+
+// ══ CANVAS BG ═══════════════════════════════════════════
+(function(){
+  const canvas=document.getElementById('bgCanvas');
+  const ctx=canvas.getContext('2d');
+  let W,H,time=0;
+  const nodes=Array.from({length:7},()=>({x:Math.random()*1200,y:Math.random()*800,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:130+Math.random()*180}));
+  const pts=Array.from({length:1000},()=>({x:Math.random()*1200,y:Math.random()*800,ox:0,oy:0,size:.5+Math.random()*1.4,speed:.15+Math.random()*.5,angle:Math.random()*Math.PI*2,turn:(Math.random()-.5)*.025,att:Math.random()>.4}));
+  function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+  window.addEventListener('resize',resize);resize();
+  function isL(){return document.documentElement.getAttribute('data-theme')==='light'}
+  function draw(){
+    time+=.003;ctx.clearRect(0,0,W,H);
+    nodes.forEach(n=>{
+      n.x+=n.vx;n.y+=n.vy;
+      if(n.x<-n.r)n.x=W+n.r;if(n.x>W+n.r)n.x=-n.r;
+      if(n.y<-n.r)n.y=H+n.r;if(n.y>H+n.r)n.y=-n.r;
+      const p=1+.12*Math.sin(time*1.1);
+      const g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*p);
+      if(isL()){g.addColorStop(0,'rgba(140,30,30,.09)');g.addColorStop(1,'rgba(140,30,30,0)')}
+      else{g.addColorStop(0,'rgba(150,30,30,.11)');g.addColorStop(.5,'rgba(190,40,40,.04)');g.addColorStop(1,'rgba(150,30,30,0)')}
+      ctx.beginPath();ctx.arc(n.x,n.y,n.r*p,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    });
+    pts.forEach(p=>{
+      let nn=nodes[0],md=99999;
+      nodes.forEach(n=>{const d=Math.hypot(p.x-n.x,p.y-n.y);if(d<md){md=d;nn=n}});
+      if(p.att&&md<nn.r*1.4){
+        p.ox+=(nn.x-p.x)*.0007+Math.sin(time*1.8+p.x*.01)*.012;
+        p.oy+=(nn.y-p.y)*.0007+Math.cos(time*1.8+p.y*.01)*.012;
+        p.ox*=.96;p.oy*=.96;p.x+=p.ox;p.y+=p.oy;
+      }else{p.angle+=p.turn;p.x+=Math.cos(p.angle)*p.speed;p.y+=Math.sin(p.angle)*p.speed}
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      const pr=Math.max(0,1-md/(nn.r*1.4));
+      const al=(.12+pr*.55)*(isL()?.45:1);
+      ctx.fillStyle=isL()?`rgba(110,25,25,${al})`:`rgba(${Math.floor(110+pr*95)},25,25,${al})`;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ══ INIT ════════════════════════════════════════════════
+renderAll();
+</script>
+</body>
+</html>
